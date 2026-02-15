@@ -14,3 +14,5 @@ Possibly mirrors some mobile features
 
 This is not just a dashboard.
 This is a public-facing web platform.
+
+🏆 Correct Choice: Next.js (React-based)
