@@ -1,34 +1,82 @@
-📌 Lottery Man – Ticket Storage & Series Handling (Current State)
+📌 Lottery Man – Master System Context (Unified Primer)
 
-This block reflects the current working direction.
-Some parts are confirmed. Some are exploratory.
-Nothing beyond this is assumed.
+Lottery Man is an industrial-grade, vendor-oriented Kerala State lottery management system.
+It is not a hobby project and not a theoretical prototype discussion.
+
+SYSTEM MATURITY
+- Production API deployed (multiple environments).
+- Health endpoints implemented.
+- Versioning logic exists.
+- Mobile app with bootstrap logic.
+- Real vendor workflow modeled.
+- Bulk ticket operations supported.
+- Architecture already implemented; avoid beginner-level redesign suggestions.
 
 ────────────────────────────────────
-CORE DOMAIN FACTS
+CORE DOMAIN REALITY
 ────────────────────────────────────
 
+DRAW
+- Each draw belongs to a named lottery (e.g., AK-02).
+- Draw identity = lottery_name + result_date.
+
+TICKET STRUCTURE
+- Unique logical identity:
+  lottery_name + result_date + series + 6-digit number.
 - Ticket numbers range: 100000–999999.
-- Books contain 25 consecutive numbers.
+- Numbers are globally sequential.
+- They do NOT reset like 0001–0025.
+
+SERIES REALITY
+- Series varies per draw.
+- Number of series per draw may vary (10, 12, 16, etc.).
+- There is no reliable public source for series.
+- Series may or may not be known at save-time.
+- Series cannot be derived from result data.
+- Draw-series automation is experimental and not authoritative yet.
+
+────────────────────────────────────
+BOOK STRUCTURE (CONFIRMED)
+────────────────────────────────────
+
+- A book = 25 consecutive 6-digit numbers.
 - Book start numbers are divisible by 25.
 - Book range = startNumber → startNumber + 24.
-- Each number exists across ALL series of that draw.
-- Number of series per draw may vary (10, 12, 16 etc.).
-- There is no public source for series data.
-- Series may or may not be known at save-time.
+- Each number in a book exists across ALL series of that draw.
+- Books are globally sequential.
+- No vendor-based numbering assumptions.
+
+Book Detection Rule:
+If startNumber % 25 == 0
+→ Prompt: “Is this a book?”
+
+If confirmed:
+   isBook = true
+   endNumber = startNumber + 24
+   series = "*"
+   Lock endNumber editing
+   Lock series editing
+
+If declined:
+   isBook = false
+   Normal entry rules apply
+
+isBook represents structural invariant:
+- Exactly 25 consecutive numbers.
+- Official government-issued book.
 
 ────────────────────────────────────
 TICKET STORAGE MODEL
 ────────────────────────────────────
 
-TicketRange currently stores:
+TicketRange stores:
 
 - groupCode
 - resultDate
 - startNumber
 - endNumber
 - series (String?)
-- (planned) isBook (bool)
+- isBook (bool)
 
 Two orthogonal dimensions exist:
 
@@ -39,52 +87,38 @@ Two orthogonal dimensions exist:
 
 2) SERIES dimension
    - Specific series (e.g., "AB")
+   - Multiple specific series (e.g., "AA, AB, AD")
    - Wildcard "*" meaning ALL series
 
 ────────────────────────────────────
-SERIES MEANING
+SERIES MEANING (FINAL CLARIFICATION)
 ────────────────────────────────────
 
 series = "AB"
-→ Only that series.
+→ Only that specific series.
+
+series = "AA, AB, AD"
+→ Explicit multi-series selection.
 
 series = "*"
-→ All series for this draw.
-   This may be used when:
-   - It is a book
-   - Series list is unknown at save-time
-   - User intentionally selects full coverage
+→ ALL series for this draw.
 
-"*" is a deferred-expansion marker.
-When draw-series becomes available from API,
-it may optionally be expanded or interpreted dynamically.
+IMPORTANT:
+"*" does NOT mean unknown.
+It does NOT mean uncertain.
+It explicitly means full coverage of all series that exist for the draw.
 
-────────────────────────────────────
-BOOK LOGIC (CONFIRMED)
-────────────────────────────────────
+It exists because:
+- The app may not know the concrete series list at save-time.
+- Large series lists make manual entry cumbersome.
+- UI provides an “All” button.
+- Pressing “All” sets series = "*".
 
-Book detection rule:
-
-If startNumber % 25 == 0
-→ Prompt user: “Is this a book?”
-
-If user confirms:
-   isBook = true
-   endNumber = startNumber + 24
-   series = "*"
-   Lock endNumber editing
-   Lock series editing
-
-If user declines:
-   isBook = false
-   Normal entry rules apply
-
-isBook represents structural invariant:
-- Exactly 25 consecutive numbers.
-- Represents official government-issued book.
+If user prefers specific coverage:
+- They may enter series manually via textbox.
 
 isBook implies series = "*".
-But "*" does NOT necessarily imply isBook.
+But "*" does NOT imply isBook.
 
 ────────────────────────────────────
 PRIZE MATCHING LOGIC
@@ -110,18 +144,18 @@ Two TicketRanges overlap if:
 - Same resultDate
 - Number ranges intersect
 - AND
-    (either series == "*"
-     OR both series are equal)
+    (series == "*" OR
+     other.series == "*" OR
+     series sets intersect)
 
 If isBook == true,
-it behaves like series == "*".
+it behaves as series == "*".
 
 ────────────────────────────────────
 DRAW-SERIES AUTOMATION (EXPLORATORY)
 ────────────────────────────────────
 
-There are two tables proposed:
-
+Proposed tables:
 1) draw_series (authoritative)
 2) draw_series_scanned (staging)
 
@@ -131,20 +165,22 @@ Scan submissions may:
 - Promote to confirmed
 - Trigger alerts if inconsistent
 
-Manual entry by Anoop exists and is authoritative.
-
-Automation is experimental.
+Manual entry (by Anoop) exists and is authoritative.
 Manual override always wins.
-Thresholds not finalized.
-System is in exploration phase.
+Thresholds are not finalized.
+Automation is experimental and under observation.
 
 ────────────────────────────────────
-CURRENT PHILOSOPHY
+SYSTEM PRINCIPLES
 ────────────────────────────────────
 
+- Fast verification is primary.
+- Deterministic prize checking.
+- Suitable for chaotic shop environments.
 - Do not over-engineer.
 - Manual entry (once per day) is acceptable.
-- Automation should prove itself before replacing manual.
-- isBook is confirmed and structural.
-- "*" is a practical wildcard for all series.
-- Nothing beyond this block is assumed final.
+- Automation must prove itself before replacing manual.
+- Operate at system-evolution level, not prototype level.
+- Ask before redesigning architecture.
+
+Nothing beyond this block is assumed final.
